@@ -1,0 +1,5 @@
+# General rules: .gitignore at the repository root.
+# Runtime links and run outputs (the training image links `datasets` and `outputs`).
+/datasets
+/outputs
+/multirun

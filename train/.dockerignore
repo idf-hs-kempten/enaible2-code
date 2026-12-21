@@ -1,0 +1,12 @@
+# train is a named build context of the training image.
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/
+**/*.pyc
+datasets
+outputs
+multirun
+docs/
+tests/

@@ -1,0 +1,3 @@
+# @package crop
+# Axis-aligned box crop. The canvas belongs to the `resolution` group.
+crop_mode: aabb

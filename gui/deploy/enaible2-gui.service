@@ -1,0 +1,48 @@
+# enaible2 inspection station: GUI on the Jetson (kiosk).
+#
+# Installed by deploy/install.sh to /etc/systemd/system/enaible2-gui.service, which fills in
+# @USER@, @HOME@, @PREFIX@ and @CONFIG@. The GUI needs the graphical session of the kiosk
+# user (autologin, X11 on :0).
+# install.sh (kiosk, the default) adds kiosk.conf: it takes DISPLAY/XAUTHORITY from the normal
+# GNOME session with the touch guard. Desktop and keyboard maintenance stay available.
+[Unit]
+Description=enaible2 bag inspection station (GUI)
+After=graphical.target enaible2-usbfs.service
+Wants=enaible2-usbfs.service
+# No ordering against the workstation and no network-online.target: the GUI polls and wakes
+# the workstation itself. With the workstation off (no link), network-online could delay the
+# UI until *-wait-online times out.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=@USER@
+Group=@USER@
+SupplementaryGroups=gpio flirimaging video plugdev
+WorkingDirectory=@HOME@
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=@HOME@/.Xauthority
+Environment=QT_QPA_PLATFORM=xcb
+Environment=BPS_CONFIG_FILE=@CONFIG@
+Environment=PYTHONUNBUFFERED=1
+# This is the station: "Shut down" in the GUI powers the computer off (elsewhere it only quits).
+Environment=ENAIBLE2_STATION=1
+ExecStart=@PREFIX@/venv/bin/enaible2-gui
+# Outputs (shaker, traffic light) are off after every exit: the GUI switches them off when
+# quitting; ExecStopPost is the second safeguard if the process died hard.
+ExecStopPost=-@PREFIX@/venv/bin/python -m enaible2_gui.tools.outputs_off
+Restart=always
+# Exit 64: deliberate quit for maintenance; crashes and other exits still restart.
+SuccessExitStatus=64
+RestartPreventExitStatus=64
+RestartSec=3
+# The GUI pings every WatchdogSec/2 from the Qt event loop; if the UI hangs, systemd
+# restarts it.
+WatchdogSec=60
+TimeoutStartSec=120
+TimeoutStopSec=20
+KillMode=mixed
+
+[Install]
+WantedBy=graphical.target

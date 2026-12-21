@@ -1,0 +1,12 @@
+# core is a named build context of the inference and training images.
+.venv/
+.hypothesis/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/
+**/*.pyc
+# The images fetch the SAM3 source themselves (scripts/fetch_sam3.sh).
+third_party/
+docs/
+tests/

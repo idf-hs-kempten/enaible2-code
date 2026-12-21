@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-01-01T00:00:00+00:00",
+  "parts": [
+    {"class_number": 0, "part_number": "100-001", "description": "M3x6 cylinder head screw"},
+    {"class_number": 1, "part_number": "100-002", "description": "M3x10 cylinder head screw"},
+    {"class_number": 2, "part_number": "100-003", "description": "M3x8 countersunk screw"},
+    {"class_number": 3, "part_number": "100-010", "description": "M3 washer"},
+    {"class_number": 4, "part_number": "100-011", "description": "M3 spring washer"},
+    {"class_number": 5, "part_number": "100-020", "description": "M3 hex nut"}
+  ]
+}

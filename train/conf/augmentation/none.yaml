@@ -1,0 +1,3 @@
+# @package crop
+box_transform: identity
+mask_transform: identity

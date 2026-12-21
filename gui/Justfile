@@ -1,0 +1,90 @@
+#!/usr/bin/env just --justfile
+
+export PATH := if os() == "windows" { join(justfile_directory(), ".venv", "Scripts") + ";" + env_var('PATH') } else { join(justfile_directory(), ".venv", "bin") + ":" + env_var('PATH') }
+
+set shell := ["bash", "-cu"]
+set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
+
+# Default task: list available tasks
+default:
+    @just --list
+
+# Initialize virtual environment (CPython 3.10 as on the Jetson) and install dependencies
+init:
+    uv sync --python 3.10
+
+# Development: fake server + dummy camera + mock GPIO, windowed
+[unix]
+run:
+    BPS_BACKEND=fake BPS_CAMERA__BACKEND=dummy BPS_GPIO__BACKEND=mock uv run python src/main.py
+
+[windows]
+run:
+    $env:BPS_BACKEND='fake'; $env:BPS_CAMERA__BACKEND='dummy'; $env:BPS_GPIO__BACKEND='mock'; uv run python src/main.py; exit $LASTEXITCODE
+
+# Development against a real workstation (URL e.g. http://10.0.0.2:8000)
+[unix]
+run-remote url="http://127.0.0.1:8000":
+    BPS_BACKEND=remote BPS_SERVER__URL={{ url }} BPS_CAMERA__BACKEND=dummy BPS_GPIO__BACKEND=mock uv run python src/main.py
+
+[windows]
+run-remote $url="http://127.0.0.1:8000":
+    $env:BPS_BACKEND='remote'; $env:BPS_SERVER__URL=$env:url; $env:BPS_CAMERA__BACKEND='dummy'; $env:BPS_GPIO__BACKEND='mock'; uv run python src/main.py; exit $LASTEXITCODE
+
+# Fullscreen with the fake backend and the on-screen keyboard (kiosk look on a dev PC)
+[unix]
+run-fullscreen:
+    BPS_BACKEND=fake BPS_FULLSCREEN=true BPS_VIRTUAL_KEYBOARD=always uv run python src/main.py
+
+# Station mode: settings from /etc/enaible2/gui.toml (as the systemd unit starts it)
+[unix]
+run-prod:
+    BPS_FULLSCREEN=true uv run python src/main.py
+
+# Offscreen smoke start (loads every page, quits)
+[unix]
+smoke:
+    BPS_SMOKE=1 BPS_BACKEND=fake BPS_CAMERA__BACKEND=dummy BPS_GPIO__BACKEND=mock QT_QPA_PLATFORM=offscreen uv run python src/main.py
+
+[windows]
+smoke:
+    $env:BPS_SMOKE='1'; $env:BPS_BACKEND='fake'; $env:BPS_CAMERA__BACKEND='dummy'; $env:BPS_GPIO__BACKEND='mock'; $env:QT_QPA_PLATFORM='offscreen'; uv run python src/main.py; exit $LASTEXITCODE
+
+# Tests (offscreen Qt, no hardware)
+[unix]
+test *args:
+    QT_QPA_PLATFORM=offscreen uv run pytest {{ args }}
+
+[windows]
+test *args:
+    $env:QT_QPA_PLATFORM='offscreen'; uv run pytest {{ args }}; exit $LASTEXITCODE
+
+# Build the offline wheelhouse for the Jetson (run on an online machine)
+wheelhouse:
+    bash deploy/build_wheelhouse.sh
+
+# Lint (no fixes)
+ruff target=".":
+    uv run ruff check {{ target }}
+
+# Lint + auto-fix
+ruff-fix target=".":
+    uv run ruff check --fix {{ target }}
+
+# Format (apply)
+fmt target=".":
+    uv run ruff format {{ target }}
+
+# Format (check only; CI-friendly)
+fmt-check target=".":
+    uv run ruff format --check {{ target }}
+
+# MyPy (type checking)
+mypy target=".":
+    uv run mypy {{ target }}
+
+# Run formatting check + lint + typecheck (CI-friendly)
+check: fmt-check ruff mypy
+
+# Auto-fix + format (local dev convenience)
+fix: ruff-fix fmt

@@ -1,0 +1,4 @@
+# @package photometric
+preset: none
+reseed_per_epoch: false
+blur_sigma: [0.0, 0.0]

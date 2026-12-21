@@ -1,0 +1,92 @@
+[project]
+name = "enaible2-train"
+version = "1.0.0"
+description = "Training chain of the inspection station: corpus update, classifier training, synthetic logits, pool fit and class report."
+readme = "README.md"
+license = "GPL-3.0-only"
+requires-python = "~=3.12.0"
+dependencies = [
+    "enaible2-core[sam3]",
+    "torch>=2.4",
+    "torchvision>=0.19",
+    # The scene generator is pinned through the lock: a different OpenCV major version
+    # renders different pixels (tests/test_datagen_version.py guards the installed one).
+    "opencv-python-headless>=4.10",
+    "numpy>=2.0",
+    "pillow>=11.0",
+    "scikit-learn>=1.6",
+    "scipy>=1.14",
+    "torchmetrics>=1.4",
+    "pytorch-lightning>=2.4",
+    "hydra-core>=1.3",
+]
+
+# No console scripts: production-training runs every stage as
+# `python -m enaible2_train.<module>` from this project's root (where `conf/` lives).
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-xdist[psutil]>=3.6",
+    "mypy>=1.14",
+    "ruff>=0.15",
+    "types-pyyaml>=6.0",
+    "scipy-stubs>=1.14",
+]
+
+[tool.uv.sources]
+enaible2-core = { path = "../core", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/enaible2_train"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# The same rules in all five projects.
+select = [
+    "E", "W",    # pycodestyle
+    "F",         # pyflakes
+    "I",         # isort
+    "N",         # pep8-naming
+    "UP",        # pyupgrade
+    "B",         # bugbear
+    "SIM",       # simplify
+    "PTH",       # use pathlib
+    "RUF",
+]
+ignore = [
+    "E501",      # line length is handled by the formatter
+]
+# Dash, multiplication and minus sign in messages are intended.
+allowed-confusables = ["–", "×", "−"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = [
+    "sam3.*",
+    "sklearn.*",
+    "torchvision.*",
+    "pytorch_lightning.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers -n auto --dist=load"
+pythonpath = ["."]
+markers = [
+    "smoke: short end-to-end run against a stored tolerance",
+]

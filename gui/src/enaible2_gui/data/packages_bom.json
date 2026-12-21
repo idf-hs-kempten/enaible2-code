@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-01-01T00:00:00+00:00",
+  "packages": [
+    {
+      "p_number": 1,
+      "article_number": "1001",
+      "description": "Screw kit M3 short",
+      "components": [
+        {"class_number": 0, "part_number": "100-001", "quantity": 4},
+        {"class_number": 3, "part_number": "100-010", "quantity": 4},
+        {"class_number": 5, "part_number": "100-020", "quantity": 4}
+      ]
+    },
+    {
+      "p_number": 2,
+      "article_number": "1002",
+      "description": "Screw kit M3 long",
+      "components": [
+        {"class_number": 1, "part_number": "100-002", "quantity": 2},
+        {"class_number": 2, "part_number": "100-003", "quantity": 2},
+        {"class_number": 4, "part_number": "100-011", "quantity": 2}
+      ]
+    }
+  ]
+}

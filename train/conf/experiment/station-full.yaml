@@ -1,0 +1,56 @@
+# @package _global_
+# Full training from ImageNet weights, as production-training starts it per job. The
+# recipe was tuned on the original setup (ConvNeXt-Base, grayscale, 384 px canvas, medium
+# photometry); re-tune it on your own data.
+#
+# `data.class_ids` is the column order: existing columns first, new classes appended.
+# Without a real evaluation set, `synth-holdout` (the calibration split of the corpus)
+# selects the best epoch.
+defaults:
+  - override /photometric: medium
+  - override /resolution: global-384
+  - override /dataset: station-corpus
+  - override /split: station-corpus
+
+paths:
+  # Placeholders; production-training sets both per job.
+  images: ${paths.datasets}/station-corpus/images
+  annotations: null
+
+optim:
+  epochs: 15
+  learning_rate: 4.192871350804692e-05
+  weight_decay: 0.0006540147595524332
+  scheduler: cosine
+  warmup_epochs: 4
+  label_smoothing: 0.15
+  accumulate_batches: 1
+  precision: bf16-mixed
+  early_stopping_patience: null
+
+model:
+  stochastic_depth_prob: 0.7
+  input_color: gray
+
+photometric:
+  reseed_per_epoch: true
+  probability: 0.603997758769415
+  brightness: 0.15196516518273334
+  contrast: 0.35072203845210576
+  noise_std: 6.674335653381272
+  blur_sigma: [0.0, 0.3]
+
+data:
+  batch_size: 32
+  num_workers: 16
+
+runtime:
+  resume: auto
+
+eval_sets:
+  - name: synth-holdout
+    dataset: ${data.dataset}
+    split: ${data.split}
+    split_part: dev
+    images: ${paths.images}
+    annotations: ${paths.annotations}

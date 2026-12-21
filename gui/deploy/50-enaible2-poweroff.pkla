@@ -1,0 +1,12 @@
+# enaible2 station: the GUI user may power off the Jetson ("Shut down" button).
+#
+# Installed by deploy/install.sh to /etc/polkit-1/localauthority/50-local.d/, which fills
+# in @USER@. polkit 0.105 (Ubuntu 20.04/22.04, JetPack 5/6) reads only this form; newer
+# polkit versions read 50-enaible2-poweroff.rules.
+# Without it logind refuses: the service runs outside the graphical session.
+[enaible2 GUI poweroff]
+Identity=unix-user:@USER@
+Action=org.freedesktop.login1.power-off;org.freedesktop.login1.power-off-multiple-sessions;org.freedesktop.login1.power-off-ignore-inhibit
+ResultAny=yes
+ResultInactive=yes
+ResultActive=yes

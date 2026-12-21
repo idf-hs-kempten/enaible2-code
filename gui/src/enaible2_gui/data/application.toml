@@ -1,0 +1,149 @@
+# Central developer configuration (versioned). The GUI loads this file;
+# BPS_CONFIG_FILE selects another one. For a station,
+#   python -m enaible2_gui.export_config --output-dir <dir>
+# writes gui.toml (Jetson) and station.toml (workstation) from it.
+# BPS_* environment variables / .env override GUI values at start (e.g. just run).
+
+backend = "remote" # remote | fake
+fullscreen = false
+screen_width = 1366
+screen_height = 768
+virtual_keyboard = "auto" # auto | always | never
+state_dir = "" # empty: per-user state directory
+db_path = "" # empty: catalog.db in the state directory
+data_dir = "" # empty: bundled example parts/bag catalog
+log_level = "INFO"
+settings_password = "0000" # initial only (then a stored hash); change it on first start
+smoke = false
+start_page = "pages/HomePage.qml"
+
+[server]
+url = "http://localhost:8000" # workstation; direct cable link e.g. http://10.0.0.2:8000
+connect_timeout_s = 3.0
+read_timeout_s = 10.0
+shot_timeout_s = 10.0
+shot_deadline_s = 20.0
+capture_timeout_s = 60.0
+health_interval_s = 1.0 # also while offline, no back-off
+startup_grace_s = 180.0
+offline_after_failures = 3
+fault_hold_s = 10.0
+
+[camera] # local camera connection
+backend = "auto" # auto | pyspin | bridge | dummy (bridge: PySpin under python3.8, JetPack 5)
+serial = ""
+dummy_image_dir = ""
+max_grab_failures = 10
+frame_timeout_s = 5.0 # camera watchdog: no new frame this long → fault and reconnect
+open_timeout_s = 30.0 # open/close longer → driver hung (in-process PySpin: GUI restarts)
+pixel_format = "BayerRG8"
+bridge_python = "/usr/bin/python3.8"
+bridge_site_dir = "" # empty: <prefix>/pyspin38 next to the venv
+
+[gpio]
+backend = "auto" # auto | jetson | mock
+shaker_pin = 23
+red_pin = 31
+orange_pin = 40
+green_pin = 32
+active_low = true
+shaker_guard_s = 0.5
+
+[trigger] # dark pixel ratio of the plate; bag and hand thresholds also under Settings → System
+poll_interval_s = 0.1 # 10 measurements/s; all counts below count measurements
+stale_frame_s = 2.0
+# Thresholds in % of the plate area; tuned for our setup, check them with the live values.
+bag_pct = 0.5 # a bag lies there from 0.5 % dark pixels, removed below half of it
+hand_pct = 50.0 # hand in the picture from 50 %: no start, abort during the inspection
+still_delta_pct = 1.0 # still: the dark pixel ratio changes by < 1 point per measurement
+start_count = 5 # 0.5 s without hand and still until the start
+abort_count = 3 # 0.3 s with a hand in the picture until the abort
+empty_count = 3 # 0.3 s below the off threshold until "bag removed"
+
+[power] # switch the workstation off and on together with the Jetson
+shutdown_workstation = true # "Shut down" also powers off the workstation
+wake_on_lan = true # Wake-on-LAN while the workstation does not answer
+mac = "" # empty: learned from the ARP cache once the workstation has answered
+broadcast = "" # empty: broadcast of the interface towards the workstation and 255.255.255.255
+wake_interval_s = 1.0 # every second while the workstation is missing
+
+[backup] # catalog mirror on the workstation
+mirror = true # false: no mirror; a corrupt catalog is rebuilt from the initial catalog files only
+mirror_debounce_s = 30.0 # upload this long after the last change
+mirror_interval_s = 21600.0 # also after start and every 6 h of uptime
+
+[station]
+schema_version = 1
+
+[station.inspection]
+# Max images = 1 + shake_cycles * (images_during_shake + 1) = 11: still image,
+# 2 × [shaking with 4 images, still image]. Every image is evaluated at once.
+# Early accept only on a still image; reject only after the last image.
+shake_cycles = 2
+images_during_shake = 4 # within the capture window, incl. ringing
+auto_trigger = true
+trigger_delay_s = 2.0 # not used by the dark-share trigger ([trigger] start_count); kept for compatibility
+result_hold_s = 0.0 # 0: until the bag is removed
+
+[station.teach]
+exemplars = 3
+placements = 2
+shake_cycles = 2
+images_during_shake = 2
+
+[station.shaker]
+duration_s = 0.5 # motor run time
+capture_window_s = 4.0 # from shaker start
+settle_s = 5.0 # from motor stop to still image
+
+[station.pool]
+# Fixed evidence-pool thresholds, the same for every model; the three values belong together.
+# Tuned for our setup; re-tune on your data.
+w_out = 0.01 # prior per foreign part
+accept_at = 0.9 # early accept on a still image: Q(c*) >= 0.9
+final_at = 0.55 # after the last image; above 0.5, so c* is always the most likely assignment
+accept_target = 0.00025 # false-accept target 0.025 %: training warns if a model misses it
+final_target = 0.0004 # false-accept target 0.04 %
+
+[station.camera] # capture parameters, separate from the local connection
+exposure_us = 700.0
+gain = 0.0
+fps = 30.0
+grab_timeout_ms = 1000
+jpg_quality = 95
+
+[station.log] # workstation storage guard; always deletes the oldest first
+quota_gb = 1000.0
+ok_image_sample_rate = 1.0 # 1.0 = keep all OK images
+db_quota_gb = 20.0 # limit of inspections.db
+keep_inspections = 5000 # the newest inspections are always kept
+min_free_gb = 20.0 # below this: no more images, delete down to target_free_gb
+target_free_gb = 40.0
+critical_free_gb = 5.0 # below this: "storage critical"
+
+[station.training]
+keep_bundles = 10
+# Training never blocks a candidate; the class report only warns.
+warn_class_drop = 0.05 # class report: warn from a 5 percentage point drop
+# With a factory bundle in the registry, each job continues from it on the whole corpus
+# (anchor training); without one it trains all classes from ImageNet weights. The shipped
+# weights are the EMA average in both cases.
+anchor_epochs = 5
+epochs = 8
+
+ema_decay = 0.999
+
+[station.corpus]
+# Persistent bag corpus of the station: each job replaces scenes so every class and teach-in
+# round meets its target; SAM3 runs only on new scenes. Training grows with the number of
+# classes from 50,000 to 70,000 scenes.
+train_scenes_start = 50000
+train_scenes_max = 70000
+cal_scenes = 10000      # calibration (evidence pool fit), fixed
+recency_half_life = 2.0 # newer teach-in rounds count more: two rounds older = half weight
+recency_floor = 0.3     # share spread evenly over all rounds
+plan_margin = 0.05
+rerun_min_deficit = 0.02
+rerun_min_scenes = 1000
+sam3_budget_scenes = 10000
+rebuild_share = 0.8     # from this share of new scenes: full rebuild

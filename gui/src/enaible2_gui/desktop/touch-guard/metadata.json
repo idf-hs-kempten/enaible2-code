@@ -1,0 +1,7 @@
+{
+  "uuid": "enaible2-touch-guard@enaible2.local",
+  "name": "enaible2 touch guard",
+  "description": "Blocks shell touch gestures while the inspection software has the focus. Keyboard maintenance stays available.",
+  "shell-version": ["3.36", "3.38", "40", "41", "42"],
+  "version": 1
+}

@@ -1,0 +1,3 @@
+# @package data
+# The split of the station corpus (every scene in `train`); set per job like the dataset.
+split: station-corpus

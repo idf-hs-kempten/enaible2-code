@@ -1,0 +1,16 @@
+# @package _global_
+# Continue from an existing model (anchor training): as `station-full`, but starting from
+# `extend.from_blob` with head rows taken over by class id, and a lower learning rate.
+defaults:
+  - station-full
+  - _self_
+
+extend:
+  anchor: true
+  # Placeholder; fails loudly if production-training does not set it.
+  from_blob: /missing/base-model/classifier.pt
+
+optim:
+  epochs: 5
+  learning_rate: 1.25786e-05
+  warmup_epochs: 1

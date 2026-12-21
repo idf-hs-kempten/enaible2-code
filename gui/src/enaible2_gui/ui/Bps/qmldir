@@ -1,0 +1,24 @@
+module Bps
+singleton Theme Theme.qml
+singleton Router Router.qml
+AppIcon AppIcon.qml
+AppBar AppBar.qml
+WizardHeader WizardHeader.qml
+AppButton AppButton.qml
+Card Card.qml
+Badge Badge.qml
+Field Field.qml
+AppTextField AppTextField.qml
+AppTextArea AppTextArea.qml
+StepDots StepDots.qml
+SearchField SearchField.qml
+Pager Pager.qml
+PartImage PartImage.qml
+TrafficLight TrafficLight.qml
+AppModal AppModal.qml
+KeyboardDock KeyboardDock.qml
+KeyboardInputHandler KeyboardInputHandler.qml
+KeyboardScrollView KeyboardScrollView.qml
+ImageViewer ImageViewer.qml
+LockNote LockNote.qml
+InfoButton InfoButton.qml

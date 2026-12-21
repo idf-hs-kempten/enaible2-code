@@ -1,0 +1,10 @@
+# @package data
+# The station's synthetic corpus. production-training sets `data.dataset` per job.
+dataset: derived/station-corpus
+dataset_version: v1
+# SAM3 boxes, as at inference.
+box_source: sam3
+class_ids: []
+train_fraction: 1.0
+batch_size: 64
+num_workers: 16

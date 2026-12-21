@@ -1,0 +1,38 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tools
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+
+# Fetched with core/scripts/fetch_sam3.sh
+third_party/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# No weights, databases or logs in this repository
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.db
+*.log
+
+# Station data, if STATION_ROOT points into the checkout
+/station/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store

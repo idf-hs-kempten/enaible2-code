@@ -1,0 +1,7 @@
+# @package crop
+# Place the crop unscaled on a 768 px reference canvas, then scale the whole canvas by one
+# factor to 384. The factor is the same for every crop, so two parts keep their size
+# ratio; scaling each crop to fit would normalise away the length screws differ by.
+canvas: [384, 384]
+scaling: global
+reference: [768, 768]

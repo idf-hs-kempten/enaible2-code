@@ -1,0 +1,13 @@
+# @package photometric
+# Brightness, contrast, colour and sensor noise on the crop, training only.
+# `noise_std` is in uint8 units.
+preset: medium
+probability: 0.7
+brightness: 0.15
+contrast: 0.15
+saturation: 0.20
+hue: 0.02
+noise_std: 5.0
+reseed_per_epoch: false
+# Gaussian blur sigma drawn from [low, high]; off by default.
+blur_sigma: [0.0, 0.0]

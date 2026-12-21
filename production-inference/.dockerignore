@@ -1,0 +1,21 @@
+# Runtime data is mounted from /station, never baked into the image.
+models/
+data/
+artifacts/
+**/*.pt
+**/*.pth
+
+# Local dev cruft
+.venv/
+**/__pycache__/
+**/*.pyc
+.git/
+.gitignore
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+docs/
+tests/
+*.md
+# pyproject names it as the readme; the build needs it.
+!README.md

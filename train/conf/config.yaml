@@ -1,0 +1,89 @@
+# Root of the Hydra composition. Keys below `data`, `crop`, `photometric`, `model`, `optim`
+# and `extend` are validated by `training.config.RunConfig`.
+
+defaults:
+  - backbone: convnext_base
+  - input_mode: aabb
+  - augmentation: none
+  - photometric: none
+  # Must come after input_mode: both set crop fields, and in defaults the last one wins.
+  - resolution: global-384
+  - dataset: station-corpus
+  - split: station-corpus
+  - trainable: all
+  - _self_
+
+seed: 0
+
+optim:
+  epochs: 30
+  learning_rate: 1e-3
+  weight_decay: 1e-4
+  scheduler: cosine
+  warmup_epochs: 2
+  label_smoothing: 0.0
+  accumulate_batches: 1
+  precision: 16-mixed
+  gradient_clip: null
+  early_stopping_patience: null
+  head_learning_rate: null
+
+data:
+  train_fraction: 1.0
+  subsample_seed: 42
+
+extend:
+  from_blob: null
+  anchor: false
+
+model:
+  stochastic_depth_prob: null
+  # `gray` puts a grayscale stage in front of the encoder (enaible2_core.modelspec.color).
+  input_color: rgb
+  # Exponential moving average of the weights, e.g. 0.999; evaluated into `<run>/ema/`.
+  ema_decay: null
+
+# Not part of RunConfig: where the files are. `ENAIBLE_DATASETS` sets the root that
+# relative dataset and split names resolve against; absolute paths ignore it.
+paths:
+  datasets: ${oc.env:ENAIBLE_DATASETS,datasets}
+  images: ${paths.datasets}/images
+  # COCO file with segmentations; only needed for crop modes that use masks.
+  annotations: null
+
+# One device: several GPUs would multiply the effective batch size.
+runtime:
+  accelerator: auto
+  devices: 1
+  strategy: auto
+  # `never`, `auto` (continue from `<hydra.run.dir>/checkpoints/last.ckpt` if present) or
+  # the path of a Lightning checkpoint.
+  resume: never
+
+# Optional restatement of the validation set; set keys must match `eval_sets[0]`.
+evaluate_on:
+  dataset: null
+  split: null
+  split_part: null
+  images: null
+  annotations: null
+
+# Evaluation sets, reported as `eval/<name>/<metric>`. The first one is validated every
+# epoch and selects `checkpoints/best.ckpt`.
+eval_sets:
+  - name: holdout
+    dataset: ${data.dataset}
+    split: ${data.split}
+    split_part: dev
+    images: ${paths.images}
+    annotations: ${paths.annotations}
+
+hydra:
+  job:
+    chdir: false
+  run:
+    # Microseconds, so runs started in the same second get separate directories.
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S-%f}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}

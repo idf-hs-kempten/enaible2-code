@@ -1,0 +1,4 @@
+# General rules: .gitignore at the repository root.
+# Runtime data and models
+/data/
+/models/

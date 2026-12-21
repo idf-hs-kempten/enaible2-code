@@ -1,0 +1,14 @@
+# Spinnaker needs more USB buffer memory than the default (16 MB): usbfs_memory_mb=1000.
+# Alternative: usbcore.usbfs_memory_mb=1000 in APPEND of /boot/extlinux/extlinux.conf.
+[Unit]
+Description=USB buffer memory for the FLIR camera (usbfs_memory_mb=1000)
+DefaultDependencies=no
+After=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo 1000 > /sys/module/usbcore/parameters/usbfs_memory_mb'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+# General rules: .gitignore at the repository root.
+/.dryrun/
+/data/captures/
+/models_out/

@@ -1,0 +1,107 @@
+# The workstation side of an inspection station: inference and training on one GPU.
+#
+# The GUI runs natively on the station's touch computer (see gui/) and talks to inference
+# on port 8000. Training is reachable only inside this network; the GUI reaches it through
+# the /training/* proxy of inference.
+#
+# Before the first start:
+#   cp .env.example .env              # and adjust it
+#   create the directories under $STATION_ROOT and /run/enaible2/gpu (via tmpfiles.d, so it
+#   survives a reboot) as README.md shows; Docker would create missing ones as root
+#   docker compose build
+#   docker compose up -d
+#
+# See README.md for the directory layout and the first-model workflow.
+
+name: enaible2
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "10"
+
+services:
+  inference:
+    image: enaible2-inference:${STATION_VERSION:-dev}
+    build:
+      context: production-inference
+      additional_contexts:
+        core: core
+      args:
+        STATION_VERSION: ${STATION_VERSION:-dev}
+    restart: always
+    runtime: nvidia
+    user: "${STATION_UID:-1000}:${STATION_GID:-1000}"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${GPU:-0}
+      PROD_STATION_ROOT: /station
+      PROD_DEVICE: cuda
+      PROD_TRAINING_URL: http://training:8100
+      PROD_SAM3_CHECKPOINT: ${SAM3_CHECKPOINT:-}
+      PROD_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${STATION_ROOT:?set STATION_ROOT in .env}/config:/station/config
+      - ${STATION_ROOT}/models:/station/models
+      - ${STATION_ROOT}/data:/station/data
+      - ${STATION_ROOT}/weights:/station/weights:ro
+      - /run/enaible2/gpu:/station/gpu
+    ports:
+      - "${BIND_IP:-127.0.0.1}:8000:8000"
+    networks: [station]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 120s
+    stop_grace_period: 30s
+    logging: *logging
+
+  training:
+    image: enaible2-training:${STATION_VERSION:-dev}
+    build:
+      context: production-training
+      additional_contexts:
+        core: core
+        train: train
+      args:
+        STATION_VERSION: ${STATION_VERSION:-dev}
+    restart: always
+    init: true
+    runtime: nvidia
+    user: "${STATION_UID:-1000}:${STATION_GID:-1000}"
+    # Data loader workers pass batches through /dev/shm.
+    shm_size: ${TRAINING_SHM:-8gb}
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${GPU:-0}
+      PTRAIN_STATION_ROOT: /station
+      PTRAIN_SAM3_CHECKPOINT: ${SAM3_CHECKPOINT:-}
+      PTRAIN_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      TORCH_HOME: /station/cache/torch
+      HOME: /station/cache/home
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${STATION_ROOT}/config:/station/config:ro
+      - ${STATION_ROOT}/models:/station/models
+      - ${STATION_ROOT}/data/captures:/station/data/captures:ro
+      - ${STATION_ROOT}/datasets:/station/datasets:ro
+      - ${STATION_ROOT}/corpus:/station/corpus
+      - ${STATION_ROOT}/work:/station/work
+      - ${STATION_ROOT}/cache:/station/cache
+      - ${STATION_ROOT}/weights:/station/weights:ro
+      - /run/enaible2/gpu:/station/gpu
+    expose: ["8100"]
+    networks: [station]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
+    stop_grace_period: 60s
+    logging: *logging
+
+networks:
+  station: {}

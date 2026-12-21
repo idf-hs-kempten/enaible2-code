@@ -1,0 +1,7 @@
+# @package model
+# ConvNeXt-Base from torchvision with ImageNet weights (88.6 M parameters).
+source: torchvision
+arch: convnext_base
+init: pretrained
+weights_tag: IMAGENET1K_V1
+license: BSD-3-Clause
